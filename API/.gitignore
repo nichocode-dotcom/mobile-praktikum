@@ -1,0 +1,14 @@
+# Dependensi (bisa di-install ulang dengan npm install)
+node_modules/
+
+# File konfigurasi & kredensial sensitif (misal password database)
+.env
+.env.*
+
+# Log & file sementara
+*.log
+npm-debug.log*
+
+# File bawaan OS
+.DS_Store
+Thumbs.db
