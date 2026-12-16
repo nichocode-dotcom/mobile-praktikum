@@ -2,17 +2,17 @@ const express= require('express');
 const app = express();
 const db = require("./database");
 
-app.use(express.json());
-
 app.use((req, res, next) => {
-    res.header('Access-Control-Allow-Origin', '*');
-    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     if (req.method === 'OPTIONS') {
-        return res.sendStatus(204);
+        return res.status(204).end();
     }
     next();
 });
+
+app.use(express.json());
 
 app.get('/api/pengguna', async (req, res) => {
     try {
@@ -69,43 +69,64 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
-app.post('/api/simpanpengguna', async (req, res) => {
+app.get('/api/mahasiswa', async (req, res) => {
     try {
-        const { nama_user, pass_user } = req.body;
-        if (!nama_user || !pass_user) {
+        const [rows] = await db.query(
+            `SELECT id_mahasiswa, nim, nama_mahasiswa, prodi, angkatan, email
+             FROM mahasiswa ORDER BY nama_mahasiswa ASC`
+        );
+        return res.status(200).json({ status: true, jumlah: rows.length, data: rows });
+    } catch (error) {
+        console.error('Error mengambil data mahasiswa:', error);
+        return res.status(500).json({ status: false, message: 'Gagal mengambil data mahasiswa' });
+    }
+});
+
+app.post('/api/simpanmahasiswa', async (req, res) => {
+    try {
+        const { nim, nama_mahasiswa, prodi, angkatan, email } = req.body;
+        if (!nim || !nama_mahasiswa || !prodi || !angkatan || !email) {
             return res.status(400).json({
                 status: false,
-                message: 'Nama user dan password harus diisi'
+                message: 'NIM, nama mahasiswa, prodi, angkatan, dan email harus diisi'
             });
         }
 
+        if (!/^\S+@\S+\.\S+$/.test(email)) {
+            return res.status(400).json({ status: false, message: 'Format email tidak valid' });
+        }
+        if (!Number.isInteger(Number(angkatan)) || Number(angkatan) < 1900 || Number(angkatan) > 2100) {
+            return res.status(400).json({ status: false, message: 'Angkatan harus berupa tahun yang valid' });
+        }
+
         const [rows] = await db.query(
-            `SELECT id_pengguna
-             FROM pengguna
-             WHERE nama_user = ?`,
-            [nama_user]
+            'SELECT nim FROM mahasiswa WHERE nim = ? OR email = ?',
+            [nim.trim(), email.trim()]
         );
 
         if (rows.length > 0) {
             return res.status(409).json({
                 status: false,
-                message: 'Username sudah digunakan'
+                message: 'NIM atau email sudah terdaftar'
             });
         }
 
         const [result] = await db.query(
-            `INSERT INTO pengguna
-             (nama_user, pass_user)
-             VALUES (?, ?)`,
-            [nama_user, pass_user]
+            `INSERT INTO mahasiswa (nim, nama_mahasiswa, prodi, angkatan, email)
+             VALUES (?, ?, ?, ?, ?)`,
+            [nim.trim(), nama_mahasiswa.trim(), prodi.trim(), Number(angkatan), email.trim()]
         );
 
         return res.status(201).json({
             status: true,
-            message: 'Data pengguna berhasil disimpan',
+            message: 'Data mahasiswa berhasil disimpan',
             data: {
-                id_pengguna: result.insertId,
-                nama_user
+                id_mahasiswa: result.insertId,
+                nim: nim.trim(),
+                nama_mahasiswa: nama_mahasiswa.trim(),
+                prodi: prodi.trim(),
+                angkatan: Number(angkatan),
+                email: email.trim()
             }
         });
     } catch (error) {

@@ -22,6 +22,7 @@ Learning repository for the **Mobile Web Service** practicum course, featuring a
    ```bash
    npm start
    ```
+4. Create the mahasiswa table by running `API/schema.sql` in MySQL before using the form.
 
 ### Mobile App (`App/`)
 1. Navigate to the `App` directory:
