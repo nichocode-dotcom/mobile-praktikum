@@ -38,7 +38,7 @@ class _MyHomePageState extends State<MyHomePage> {
   final TextEditingController _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
 
-  final String baseUrl = 'http://192.168.231.247:3000';
+  final String baseUrl = 'http://192.168.137.1:3000';
 
   bool sedangLogin = false;
 
